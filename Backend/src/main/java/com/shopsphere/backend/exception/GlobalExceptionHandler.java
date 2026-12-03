@@ -22,6 +22,18 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
+    // 404: alert id doesn't exist
+    @ExceptionHandler(AlertNotFoundException.class)
+    public ProblemDetail handleAlertNotFound(AlertNotFoundException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    // 409: someone tries to review an alert that was already reviewed
+    @ExceptionHandler(AlertAlreadyReviewedException.class)
+    public ProblemDetail handleAlreadyReviewed(AlertAlreadyReviewedException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
     // 400: a @Valid rule was broken (price 0, empty name, bad SKU...)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
