@@ -59,6 +59,12 @@
 			<artifactId>flyway-database-postgresql</artifactId>
 		</dependency>
 
+		<!-- Kafka: send and receive messages (KafkaTemplate, @KafkaListener) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-kafka</artifactId>
+		</dependency>
+
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-jpa-test</artifactId>
@@ -83,9 +89,7 @@
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
 
-			<!-- JaCoCo: measures which lines the tests actually ran (code coverage).
-			     "prepare-agent" watches the tests; "report" writes target/site/jacoco/jacoco.xml,
-			     which SonarQube reads to show coverage on every PR. -->
+			<!-- JaCoCo: measures which lines the tests actually ran (code coverage) -->
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>

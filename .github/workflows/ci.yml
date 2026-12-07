@@ -28,6 +28,12 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
+      # A throwaway Kafka just for this run (the order-event tests send messages to it)
+      kafka:
+        image: apache/kafka:latest
+        ports:
+          - 9092:9092
+
     # These override application.properties, only inside the robot
     env:
       SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/shopsphere
