@@ -6,6 +6,7 @@ import com.shopsphere.backend.entity.AlertStatus;
 import com.shopsphere.backend.service.AlertService;
 import com.shopsphere.backend.service.SurveillanceService;
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 
-// The surveillance API. (Later: only users with a REVIEWER role may call it.)
+// The surveillance API. Only analysts may review (see SecurityConfig).
 @RestController
 @RequestMapping("/api")
 public class AlertController {
@@ -32,14 +33,13 @@ public class AlertController {
     }
 
     // POST /api/surveillance/run → runs all rules, returns new alerts per rule
-    // Example reply: { "BIG_ORDER": 2, "RAPID_ORDERS": 1, ... }
     @PostMapping("/surveillance/run")
     public Map<String, Integer> runRules() {
         return surveillanceService.runAllRules();
     }
 
     // GET /api/alerts             → all alerts, newest first
-    // GET /api/alerts?status=OPEN → only open alerts (the reviewer's to-do list)
+    // GET /api/alerts?status=OPEN → only open alerts
     @GetMapping("/alerts")
     public List<AlertResponse> getAlerts(@RequestParam(required = false) AlertStatus status) {
         return alertService.getAlerts(status);
@@ -52,9 +52,12 @@ public class AlertController {
     }
 
     // PATCH /api/alerts/3/review → reviewer records a decision
-    // PATCH = change part of something (only the review fields), not replace the whole alert
+    // Who reviewed comes from the login token, never from what the caller typed
     @PatchMapping("/alerts/{id}/review")
-    public AlertResponse review(@PathVariable Long id, @Valid @RequestBody ReviewRequest request) {
-        return alertService.review(id, request);
+    public AlertResponse review(@PathVariable Long id,
+                                @Valid @RequestBody ReviewRequest request,
+                                Authentication user) {
+        ReviewRequest fromToken = new ReviewRequest(request.decision(), user.getName(), request.note());
+        return alertService.review(id, fromToken);
     }
 }
