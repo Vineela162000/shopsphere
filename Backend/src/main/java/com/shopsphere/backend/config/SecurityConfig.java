@@ -7,6 +7,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -23,7 +24,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.http.HttpMethod;
+
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 
 @Configuration
@@ -33,15 +34,22 @@ public class SecurityConfig {
     @Value("${jwt.secret}")
     private String jwtSecret;
 
+    // Passwords come from outside the code (application.properties → environment variables)
+    @Value("${app.users.analyst-password}")
+    private String analystPassword;
+
+    @Value("${app.users.viewer-password}")
+    private String viewerPassword;
+
     // ---- The guard's rules ----
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(csrf -> csrf.disable())                       // not needed for token-based APIs
-            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .csrf(csrf -> csrf.disable())                       // token-based API, no cookies → CSRF not needed
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // no server sessions, the token is the proof
             .authorizeHttpRequests(auth -> auth
-        .requestMatchers(HttpMethod.PATCH, "/api/alerts/*/review").hasRole("ANALYST") // only analysts review
-        .anyRequest().authenticated())                                              // everything else: any logged-in user // no server sessions, the token is the proof
+                    .requestMatchers(HttpMethod.PATCH, "/api/alerts/*/review").hasRole("ANALYST") // only analysts review
+                    .anyRequest().authenticated())                                               // everything else: any logged-in user
             .httpBasic(Customizer.withDefaults())               // username+password, used once to log in
             .oauth2ResourceServer(o -> o.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))); // check JWT badges
         return http.build();
@@ -57,8 +65,8 @@ public class SecurityConfig {
     @Bean
     public UserDetailsService users(PasswordEncoder encoder) {
         return new InMemoryUserDetailsManager(
-                User.withUsername("analyst").password(encoder.encode("analyst123")).roles("ANALYST").build(),
-                User.withUsername("viewer").password(encoder.encode("viewer123")).roles("VIEWER").build());
+                User.withUsername("analyst").password(encoder.encode(analystPassword)).roles("ANALYST").build(),
+                User.withUsername("viewer").password(encoder.encode(viewerPassword)).roles("VIEWER").build());
     }
 
     // ---- JWT: make badges and check badges with the same secret key ----
