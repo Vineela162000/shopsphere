@@ -3,8 +3,10 @@ package com.shopsphere.backend.dto;
 import com.shopsphere.backend.entity.Occasion;
 import com.shopsphere.backend.entity.Product;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
 
+// Serializable: lets Redis store this object as bytes (needed for caching)
 public record ProductResponse(
         Long id,
         String sku,
@@ -18,7 +20,7 @@ public record ProductResponse(
         Integer stock,
         boolean inStock,
         String imageUrl,
-        boolean bestseller) {
+        boolean bestseller) implements Serializable {
 
     // Turns a database Product into what the API shows
     public static ProductResponse from(Product p) {
