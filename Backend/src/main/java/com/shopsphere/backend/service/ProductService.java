@@ -7,6 +7,8 @@ import com.shopsphere.backend.entity.Product;
 import com.shopsphere.backend.exception.ProductNotFoundException;
 import com.shopsphere.backend.repository.ProductRepository;
 import com.shopsphere.backend.repository.ProductSpecifications;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,8 @@ public class ProductService {
                 .map(ProductResponse::from);              // Java 8 (method reference)
     }
 
+    // Cache: check Redis first (key = the saree id). Miss → run the query and save the answer.
+    @Cacheable(value = "products", key = "#id")
     public ProductResponse getProductById(Long id) {
         return ProductResponse.from(findOrThrow(id));
     }
@@ -46,6 +50,8 @@ public class ProductService {
         return ProductResponse.from(productRepository.save(product)); // INSERT
     }
 
+    // Cache: the saree changed, so throw out its old copy in Redis
+    @CacheEvict(value = "products", key = "#id")
     @Transactional
     public ProductResponse updateProduct(Long id, ProductRequest request) {
         Product product = findOrThrow(id);
@@ -55,6 +61,8 @@ public class ProductService {
         return ProductResponse.from(product);
     }
 
+    // Cache: the saree is hidden now, so throw out its old copy in Redis
+    @CacheEvict(value = "products", key = "#id")
     @Transactional
     public void deleteProduct(Long id) {
         Product product = findOrThrow(id);
