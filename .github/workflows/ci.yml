@@ -33,6 +33,10 @@ jobs:
         image: apache/kafka:latest
         ports:
           - 9092:9092
+      redis:
+        image: redis
+        ports:
+          - 6379:6379   
 
     # These override application.properties, only inside the robot
     env:

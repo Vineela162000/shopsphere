@@ -48,6 +48,7 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())                       // token-based API, no cookies → CSRF not needed
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // no server sessions, the token is the proof
             .authorizeHttpRequests(auth -> auth
+                    .requestMatchers("/actuator/health").permitAll()                              // health check: open, so monitors can ping it
                     .requestMatchers(HttpMethod.PATCH, "/api/alerts/*/review").hasRole("ANALYST") // only analysts review
                     .anyRequest().authenticated())                                               // everything else: any logged-in user
             .httpBasic(Customizer.withDefaults())               // username+password, used once to log in
